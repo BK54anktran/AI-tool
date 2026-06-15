@@ -1,5 +1,6 @@
 package com.takeda.copilot.service.document;
 
+import com.takeda.copilot.context.CompanyContext;
 import com.takeda.copilot.dto.DocumentStatusResponse;
 import com.takeda.copilot.dto.DocumentUploadResponse;
 import com.takeda.copilot.entity.Document;
@@ -51,6 +52,7 @@ public class DocumentService {
         String storagePath = storageService.store(file, objectKey);
 
         Document doc = Document.builder()
+                .companyId(CompanyContext.getCurrentCompanyId())
                 .fileName(objectKey)
                 .originalName(file.getOriginalFilename())
                 .contentType(file.getContentType())
@@ -101,6 +103,7 @@ public class DocumentService {
 
                     DocumentChunk entity = DocumentChunk.builder()
                             .document(doc)
+                            .companyId(doc.getCompanyId())
                             .chunkIndex(textChunk.getChunkIndex())
                             .pageNumber(textChunk.getPageNumber())
                             .content(textChunk.getContent())
@@ -124,20 +127,23 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     public DocumentStatusResponse getStatus(UUID documentId) {
-        Document doc = documentRepository.findById(documentId)
+        long companyId = CompanyContext.getCurrentCompanyId();
+        Document doc = documentRepository.findByIdAndCompanyId(documentId, companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + documentId));
         return toStatusResponse(doc);
     }
 
     @Transactional(readOnly = true)
     public List<DocumentStatusResponse> listAll() {
-        return documentRepository.findAllByOrderByCreatedAtDesc()
+        long companyId = CompanyContext.getCurrentCompanyId();
+        return documentRepository.findByCompanyIdOrderByCreatedAtDesc(companyId)
                 .stream().map(this::toStatusResponse).toList();
     }
 
     @Transactional
     public void reprocess(UUID documentId) {
-        Document doc = documentRepository.findById(documentId)
+        long companyId = CompanyContext.getCurrentCompanyId();
+        Document doc = documentRepository.findByIdAndCompanyId(documentId, companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + documentId));
         chunkRepository.deleteByDocumentId(documentId);
         doc.setStatus(Document.DocumentStatus.UPLOADED);
@@ -150,7 +156,8 @@ public class DocumentService {
 
     @Transactional
     public void delete(UUID documentId) {
-        Document doc = documentRepository.findById(documentId)
+        long companyId = CompanyContext.getCurrentCompanyId();
+        Document doc = documentRepository.findByIdAndCompanyId(documentId, companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + documentId));
         storageService.delete(doc.getStoragePath());
         chunkRepository.deleteByDocumentId(documentId);

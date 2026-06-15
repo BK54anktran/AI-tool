@@ -163,7 +163,7 @@ async function uploadFile(file) {
     showToast('Chỉ hỗ trợ PDF và DOCX', 'error'); return;
   }
 
-  showToast(`Đang upload: ${file.name}`, 'info');
+  const uploadingToast = showToast(`Đang upload: ${file.name}`, 'info', true);
 
   const fd = new FormData();
   fd.append('file', file);
@@ -172,6 +172,7 @@ async function uploadFile(file) {
     const res = await fetch('/api/v1/documents/upload', { method: 'POST', body: fd });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || res.statusText);
     const data = await res.json();
+    uploadingToast.remove();
     showToast('Upload thành công! Đang xử lý...', 'success');
 
     // Optimistically add to list
@@ -179,6 +180,7 @@ async function uploadFile(file) {
     renderDocList();
     pollStatus(data.documentId);
   } catch (e) {
+    uploadingToast.remove();
     showToast('Upload thất bại: ' + e.message, 'error');
   }
 }
@@ -221,7 +223,7 @@ async function deleteDocument(docId) {
 async function importFromUrl(url) {
   if (!url.startsWith('http')) { showToast('URL không hợp lệ', 'error'); return; }
 
-  showToast('Đang tải từ link...', 'info');
+  const loadingToast = showToast('Đang tải từ link...', 'info', true);
 
   try {
     const res = await fetch('/import-url', {
@@ -232,12 +234,14 @@ async function importFromUrl(url) {
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || res.statusText);
 
     const data = await res.json();
+    loadingToast.remove();
     showToast('Tải thành công! Đang xử lý...', 'success');
 
     state.documents.unshift({ ...data, status: 'PROCESSING', pageCount: 0, chunkCount: 0 });
     renderDocList();
     pollStatus(data.documentId);
   } catch (e) {
+    loadingToast.remove();
     showToast('Tải thất bại: ' + e.message, 'error');
   }
 }
@@ -485,12 +489,13 @@ function scrollBottom() {
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
-function showToast(msg, type = 'info') {
+function showToast(msg, type = 'info', persistent = false) {
   const t = document.createElement('div');
   t.className = `toast ${type}`;
   t.textContent = msg;
   toastEl.appendChild(t);
-  setTimeout(() => t.remove(), 4000);
+  if (!persistent) setTimeout(() => t.remove(), 4000);
+  return t;
 }
 
 init();

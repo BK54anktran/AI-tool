@@ -1,6 +1,7 @@
 package com.takeda.copilot.service.retrieval;
 
 import com.takeda.copilot.config.RagProperties;
+import com.takeda.copilot.context.CompanyContext;
 import com.takeda.copilot.dto.ChunkSearchResult;
 import com.takeda.copilot.repository.DocumentChunkRepository;
 import com.takeda.copilot.service.embedding.EmbeddingService;
@@ -21,18 +22,15 @@ public class RetrievalService {
     private final EmbeddingService embeddingService;
     private final RagProperties ragProperties;
 
-    /**
-     * Embed the question, then run pgvector cosine similarity search.
-     * Results are filtered by a minimum similarity threshold.
-     */
     @Transactional(readOnly = true)
     public List<ChunkSearchResult> retrieve(String question, UUID documentId, int topK) {
+        long companyId = CompanyContext.getCurrentCompanyId();
         float[] questionEmbedding = embeddingService.embed(question);
         String vectorStr = embeddingService.toVectorString(questionEmbedding);
 
         List<Object[]> rawRows = (documentId != null)
-                ? chunkRepository.findTopKSimilarChunksByDocument(vectorStr, documentId, topK)
-                : chunkRepository.findTopKSimilarChunks(vectorStr, topK);
+                ? chunkRepository.findTopKSimilarChunksByDocument(vectorStr, documentId, topK, companyId)
+                : chunkRepository.findTopKSimilarChunks(vectorStr, topK, companyId);
 
         double threshold = ragProperties.getRetrieval().getSimilarityThreshold();
 
@@ -46,25 +44,21 @@ public class RetrievalService {
         return results;
     }
 
-    /** Convenience overload using configured default topK */
     @Transactional(readOnly = true)
     public List<ChunkSearchResult> retrieve(String question, UUID documentId) {
         return retrieve(question, documentId, ragProperties.getRetrieval().getTopK());
     }
 
-    /**
-     * Fallback: returns top-K closest chunks regardless of similarity threshold.
-     * Used for summarization or broad queries where threshold filtering yields 0 results.
-     */
     @Transactional(readOnly = true)
     public List<ChunkSearchResult> retrieveTopK(String question, UUID documentId) {
+        long companyId = CompanyContext.getCurrentCompanyId();
         float[] questionEmbedding = embeddingService.embed(question);
         String vectorStr = embeddingService.toVectorString(questionEmbedding);
         int topK = ragProperties.getRetrieval().getTopK();
 
         List<Object[]> rawRows = (documentId != null)
-                ? chunkRepository.findTopKSimilarChunksByDocument(vectorStr, documentId, topK)
-                : chunkRepository.findTopKSimilarChunks(vectorStr, topK);
+                ? chunkRepository.findTopKSimilarChunksByDocument(vectorStr, documentId, topK, companyId)
+                : chunkRepository.findTopKSimilarChunks(vectorStr, topK, companyId);
 
         List<ChunkSearchResult> results = rawRows.stream().map(this::mapRow).toList();
         log.debug("Fallback retrieveTopK: {} chunks (no threshold) for question len={}", results.size(), question.length());
@@ -72,16 +66,14 @@ public class RetrievalService {
     }
 
     private ChunkSearchResult mapRow(Object[] row) {
-        // Columns (see native query): id, document_id, document_name, chunk_index,
-        //   page_number, content, token_count, embedding, created_at, similarity_score
         return new ChunkSearchResult(
-                UUID.fromString(row[0].toString()),          // chunkId
-                UUID.fromString(row[1].toString()),          // documentId
-                (String) row[2],                             // documentName
-                ((Number) row[3]).intValue(),                // chunkIndex
-                row[4] != null ? ((Number) row[4]).intValue() : null,  // pageNumber
-                (String) row[5],                             // content
-                ((Number) row[9]).doubleValue()              // similarityScore
+                UUID.fromString(row[0].toString()),
+                UUID.fromString(row[1].toString()),
+                (String) row[2],
+                ((Number) row[3]).intValue(),
+                row[4] != null ? ((Number) row[4]).intValue() : null,
+                (String) row[5],
+                ((Number) row[9]).doubleValue()
         );
     }
 }

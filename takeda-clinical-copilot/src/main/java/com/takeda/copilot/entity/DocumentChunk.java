@@ -36,6 +36,9 @@ public class DocumentChunk {
     @Column(name = "token_count")
     private Integer tokenCount;
 
+    @Column(name = "company_id", nullable = false)
+    private Long companyId;
+
     /**
      * Stored as PostgreSQL vector(1536) — mapped via native queries.
      * JPA sees it as a float array; pgvector handles the cast on insert/select.

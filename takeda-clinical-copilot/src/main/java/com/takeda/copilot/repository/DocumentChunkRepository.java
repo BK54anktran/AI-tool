@@ -22,11 +22,7 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, UU
     void deleteByDocumentId(@Param("documentId") UUID documentId);
 
     /**
-     * Cosine similarity search across ALL documents.
-     * Returns top-k chunks ordered by cosine distance (ascending = most similar).
-     *
-     * The CAST(:embedding AS vector) is required because Spring Data does not know
-     * the PostgreSQL vector type; passing a plain string representation works with pgvector.
+     * Cosine similarity search scoped to a company (all documents).
      */
     @Query(value = """
             SELECT
@@ -42,16 +38,18 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, UU
                 1 - (dc.embedding <=> CAST(:embedding AS vector)) AS similarity_score
             FROM document_chunks dc
             JOIN documents d ON d.id = dc.document_id
-            WHERE dc.embedding IS NOT NULL
+            WHERE dc.company_id = :companyId
+              AND dc.embedding IS NOT NULL
             ORDER BY dc.embedding <=> CAST(:embedding AS vector)
             LIMIT :topK
             """, nativeQuery = true)
     List<Object[]> findTopKSimilarChunks(
             @Param("embedding") String embedding,
-            @Param("topK") int topK);
+            @Param("topK") int topK,
+            @Param("companyId") long companyId);
 
     /**
-     * Cosine similarity search scoped to a single document.
+     * Cosine similarity search scoped to a company + single document.
      */
     @Query(value = """
             SELECT
@@ -67,7 +65,8 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, UU
                 1 - (dc.embedding <=> CAST(:embedding AS vector)) AS similarity_score
             FROM document_chunks dc
             JOIN documents d ON d.id = dc.document_id
-            WHERE dc.document_id = :documentId
+            WHERE dc.company_id = :companyId
+              AND dc.document_id = :documentId
               AND dc.embedding IS NOT NULL
             ORDER BY dc.embedding <=> CAST(:embedding AS vector)
             LIMIT :topK
@@ -75,5 +74,6 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, UU
     List<Object[]> findTopKSimilarChunksByDocument(
             @Param("embedding") String embedding,
             @Param("documentId") UUID documentId,
-            @Param("topK") int topK);
+            @Param("topK") int topK,
+            @Param("companyId") long companyId);
 }

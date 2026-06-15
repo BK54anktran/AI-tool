@@ -58,6 +58,20 @@ services:
       retries: 5
       start_period: 30s
 
+  # ── Frontend (Node/Express UI) ────────────────────────────────────────────
+  frontend:
+    build: ./frontend
+    container_name: takeda-frontend
+    environment:
+      PORT: 3000
+      BACKEND_URL: http://app:8080
+    ports:
+      - "3000:3000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - app
+
   # ── Spring Boot App ───────────────────────────────────────────────────────
   app:
     build: .
@@ -70,6 +84,11 @@ services:
       RAG_RETRIEVAL_SIMILARITY_THRESHOLD: "0.50"
       RAG_RETRIEVAL_TOP_K: "4"
       OPENAI_CHAT_MAX_TOKENS: "1024"
+      STORAGE_TYPE: minio
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET: clinical-documents
     ports:
       - "8080:8080"
     volumes:
@@ -79,6 +98,8 @@ services:
         condition: service_healthy
       ollama:
         condition: service_healthy
+      minio:
+        condition: service_started
 
 volumes:
   postgres_data:
