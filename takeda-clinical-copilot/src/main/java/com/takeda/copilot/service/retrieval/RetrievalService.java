@@ -52,6 +52,25 @@ public class RetrievalService {
         return retrieve(question, documentId, ragProperties.getRetrieval().getTopK());
     }
 
+    /**
+     * Fallback: returns top-K closest chunks regardless of similarity threshold.
+     * Used for summarization or broad queries where threshold filtering yields 0 results.
+     */
+    @Transactional(readOnly = true)
+    public List<ChunkSearchResult> retrieveTopK(String question, UUID documentId) {
+        float[] questionEmbedding = embeddingService.embed(question);
+        String vectorStr = embeddingService.toVectorString(questionEmbedding);
+        int topK = ragProperties.getRetrieval().getTopK();
+
+        List<Object[]> rawRows = (documentId != null)
+                ? chunkRepository.findTopKSimilarChunksByDocument(vectorStr, documentId, topK)
+                : chunkRepository.findTopKSimilarChunks(vectorStr, topK);
+
+        List<ChunkSearchResult> results = rawRows.stream().map(this::mapRow).toList();
+        log.debug("Fallback retrieveTopK: {} chunks (no threshold) for question len={}", results.size(), question.length());
+        return results;
+    }
+
     private ChunkSearchResult mapRow(Object[] row) {
         // Columns (see native query): id, document_id, document_name, chunk_index,
         //   page_number, content, token_count, embedding, created_at, similarity_score

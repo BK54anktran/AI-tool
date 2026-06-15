@@ -1,4 +1,6 @@
 // ── State ──────────────────────────────────────────────────
+const MAX_HISTORY_TURNS = 6; // keep last 6 exchanges (12 messages)
+
 const state = {
   documents: [],
   selectedDocId: null,
@@ -6,6 +8,7 @@ const state = {
   isLoading: false,
   activeStream: null,   // track active SSE, max 1 at a time
   pendingImage: null,   // { base64, mediaType, previewUrl, name }
+  history: [],          // [{role, content}] sent to backend each turn
 };
 
 // ── DOM refs ───────────────────────────────────────────────
@@ -145,6 +148,7 @@ function renderDocList() {
 function selectDocument(id, name) {
   state.selectedDocId   = id;
   state.selectedDocName = name;
+  state.history = [];   // reset context when switching document scope
   allDocsBtn.classList.toggle('active', id === null);
   chatContextEl.textContent = name;
   renderDocList();
@@ -287,11 +291,13 @@ async function sendMessage() {
 
   try {
     let res;
+    const sentQuestion = question || 'Phân tích hình ảnh này và cho tôi biết chẩn đoán lâm sàng.';
     if (capturedImage) {
       const body = {
-        question: question || 'Phân tích hình ảnh này và cho tôi biết chẩn đoán lâm sàng.',
+        question:    sentQuestion,
         imageBase64: capturedImage.base64,
         mediaType:   capturedImage.mediaType,
+        history:     state.history,
       };
       if (state.selectedDocId) body.documentId = state.selectedDocId;
       res = await fetch('/api/v1/chat/vision', {
@@ -300,7 +306,7 @@ async function sendMessage() {
         body:    JSON.stringify(body),
       });
     } else {
-      const body = { question };
+      const body = { question, history: state.history };
       if (state.selectedDocId) body.documentId = state.selectedDocId;
       res = await fetch('/api/v1/chat', {
         method:  'POST',
@@ -323,6 +329,13 @@ async function sendMessage() {
       promptTokens:      data.promptTokens,
       completionTokens:  data.completionTokens,
     });
+
+    // Save this exchange to history (trimmed to MAX_HISTORY_TURNS)
+    state.history.push({ role: 'user',      content: sentQuestion });
+    state.history.push({ role: 'assistant', content: data.answer });
+    if (state.history.length > MAX_HISTORY_TURNS * 2) {
+      state.history = state.history.slice(-MAX_HISTORY_TURNS * 2);
+    }
   } catch (e) {
     thinking._clearTimers?.();
     thinking.remove();
@@ -365,7 +378,7 @@ function appendMessage(role, text, citations = [], meta = null, imageDataUrl = n
       <div class="message-meta">
         <span>${meta.model}</span>
         <span>${meta.chunksRetrieved} chunks</span>
-        <span>${meta.promptTokens} + ${meta.completionTokens} tokens</span>
+        <span>${meta.promptTokens ?? 0} + ${meta.completionTokens ?? 0} tokens</span>
       </div>`;
   }
 
@@ -435,6 +448,7 @@ function appendThinking() {
 }
 
 function clearChat() {
+  state.history = [];
   messagesEl.innerHTML = `
     <div class="welcome" id="welcome">
       <div class="welcome-icon">⚕️</div>
