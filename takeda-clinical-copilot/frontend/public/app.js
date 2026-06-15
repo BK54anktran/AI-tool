@@ -15,6 +15,10 @@ const docListEl     = document.getElementById('doc-list');
 const allDocsBtn    = document.getElementById('all-docs-btn');
 const chatContextEl = document.getElementById('chat-context');
 const toastEl       = document.getElementById('toast-container');
+const urlToggleBtn  = document.getElementById('url-toggle-btn');
+const urlRow        = document.getElementById('url-row');
+const urlInput      = document.getElementById('url-input');
+const urlGoBtn      = document.getElementById('url-go-btn');
 
 // ── Init ───────────────────────────────────────────────────
 async function init() {
@@ -46,6 +50,21 @@ function bindEvents() {
   allDocsBtn.addEventListener('click', () => selectDocument(null, 'Tất cả tài liệu'));
 
   document.getElementById('new-chat-btn').addEventListener('click', clearChat);
+
+  // URL import toggle
+  urlToggleBtn.addEventListener('click', () => {
+    const open = urlRow.classList.toggle('visible');
+    urlToggleBtn.classList.toggle('active', open);
+    if (open) { urlInput.focus(); }
+  });
+
+  const triggerUrlImport = () => {
+    const url = urlInput.value.trim();
+    if (url) { importFromUrl(url); urlInput.value = ''; urlRow.classList.remove('visible'); urlToggleBtn.classList.remove('active'); }
+  };
+
+  urlGoBtn.addEventListener('click', triggerUrlImport);
+  urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') triggerUrlImport(); });
 
   // Event delegation: doc list clicks
   docListEl.addEventListener('click', (e) => {
@@ -90,15 +109,19 @@ function renderDocList() {
     const label = { processed: 'Xong', processing: 'Xử lý...', failed: 'Lỗi', uploaded: 'Chờ...' }[st] || doc.status;
     const isActive = state.selectedDocId === doc.documentId;
     return `
-      <button class="doc-item${isActive ? ' active' : ''}" data-id="${doc.documentId}" data-name="${escHtml(doc.originalName)}">
+      <div class="doc-item${isActive ? ' active' : ''}" data-id="${doc.documentId}" data-name="${escHtml(doc.originalName)}">
         <span class="doc-icon">📄</span>
         <div class="doc-info">
           <div class="doc-name" title="${escHtml(doc.originalName)}">${escHtml(doc.originalName)}</div>
           <div class="doc-meta">${doc.pageCount || 0} trang · ${doc.chunkCount || 0} chunks</div>
         </div>
         <span class="doc-status ${st}">${label}</span>
-        <button class="doc-delete" data-id="${doc.documentId}" title="Xóa">✕</button>
-      </button>`;
+        <button class="doc-delete" data-id="${doc.documentId}" title="Xóa tài liệu">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>`;
   }).join('');
 }
 
@@ -171,6 +194,31 @@ async function deleteDocument(docId) {
     renderDocList();
     showToast('Đã xóa tài liệu', 'success');
   } catch { showToast('Xóa thất bại', 'error'); }
+}
+
+// ── Import from URL ────────────────────────────────────────
+async function importFromUrl(url) {
+  if (!url.startsWith('http')) { showToast('URL không hợp lệ', 'error'); return; }
+
+  showToast('Đang tải từ link...', 'info');
+
+  try {
+    const res = await fetch('/import-url', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ url }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || res.statusText);
+
+    const data = await res.json();
+    showToast('Tải thành công! Đang xử lý...', 'success');
+
+    state.documents.unshift({ ...data, status: 'PROCESSING', pageCount: 0, chunkCount: 0 });
+    renderDocList();
+    pollStatus(data.documentId);
+  } catch (e) {
+    showToast('Tải thất bại: ' + e.message, 'error');
+  }
 }
 
 // ── Chat ───────────────────────────────────────────────────

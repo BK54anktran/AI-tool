@@ -136,10 +136,24 @@ public class DocumentService {
     }
 
     @Transactional
+    public void reprocess(UUID documentId) {
+        Document doc = documentRepository.findById(documentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + documentId));
+        chunkRepository.deleteByDocumentId(documentId);
+        doc.setStatus(Document.DocumentStatus.UPLOADED);
+        doc.setChunkCount(0);
+        doc.setErrorMessage(null);
+        documentRepository.save(doc);
+        processAsync(documentId);
+        log.info("Reprocess triggered: id={}", documentId);
+    }
+
+    @Transactional
     public void delete(UUID documentId) {
         Document doc = documentRepository.findById(documentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + documentId));
         storageService.delete(doc.getStoragePath());
+        chunkRepository.deleteByDocumentId(documentId);
         documentRepository.delete(doc);
         log.info("Deleted document: id={}", documentId);
     }

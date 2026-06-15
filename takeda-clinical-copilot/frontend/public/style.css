@@ -89,6 +89,7 @@ body {
   font-family: var(--font);
   transition: background 0.12s;
   position: relative;
+  user-select: none;
 }
 .doc-item:hover  { background: var(--bg-hover); }
 .doc-item.active { background: var(--bg-hover); }
@@ -163,6 +164,63 @@ body {
   color: var(--accent);
   background: rgba(16,163,127,0.06);
 }
+
+.url-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-family: var(--font);
+  transition: color 0.15s, background 0.15s;
+}
+.url-toggle-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+.url-toggle-btn.active { color: var(--accent); }
+
+.url-row {
+  display: none;
+  gap: 5px;
+  margin-top: 6px;
+}
+.url-row.visible { display: flex; }
+
+.url-input {
+  flex: 1;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-family: var(--font);
+  padding: 7px 9px;
+  outline: none;
+  min-width: 0;
+  transition: border-color 0.15s;
+}
+.url-input:focus        { border-color: var(--accent); }
+.url-input::placeholder { color: var(--text-dim); }
+
+.url-go-btn {
+  background: var(--accent);
+  border: none;
+  border-radius: 7px;
+  color: white;
+  cursor: pointer;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.url-go-btn:hover { background: var(--accent-hover); }
 
 /* ── Main ───────────────────────────────────────────────── */
 .main {

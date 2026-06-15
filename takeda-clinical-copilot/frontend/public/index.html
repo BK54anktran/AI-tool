@@ -38,6 +38,23 @@
         Upload tài liệu
       </label>
       <input type="file" id="file-input" accept=".pdf,.docx" hidden>
+
+      <button class="url-toggle-btn" id="url-toggle-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        Nhập từ link
+      </button>
+
+      <div class="url-row" id="url-row">
+        <input type="url" id="url-input" class="url-input" placeholder="https://...">
+        <button id="url-go-btn" class="url-go-btn" title="Tải">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </aside>
 

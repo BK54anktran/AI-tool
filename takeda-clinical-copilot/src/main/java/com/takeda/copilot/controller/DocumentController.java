@@ -60,4 +60,14 @@ public class DocumentController {
         documentService.delete(documentId);
         return ResponseEntity.noContent().build();
     }
+
+    /**
+     * POST /api/v1/documents/{documentId}/reprocess
+     * Re-embed a document (e.g. after switching embedding model).
+     */
+    @PostMapping("/{documentId}/reprocess")
+    public ResponseEntity<Void> reprocess(@PathVariable UUID documentId) {
+        documentService.reprocess(documentId);
+        return ResponseEntity.accepted().build();
+    }
 }

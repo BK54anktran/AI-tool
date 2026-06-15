@@ -12,9 +12,9 @@ openai:
     base-url: http://ollama:11434/v1
   model:
     chat: llama3.2
-    embedding: nomic-embed-text
+    embedding: bge-m3
   embedding:
-    dimensions: 768
+    dimensions: 1024
   chat:
     max-tokens: 2048
     temperature: 0.1
