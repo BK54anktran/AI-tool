@@ -4,6 +4,7 @@ const state = {
   selectedDocId: null,
   selectedDocName: 'Tất cả tài liệu',
   isLoading: false,
+  activeStream: null,   // track active SSE, max 1 at a time
 };
 
 // ── DOM refs ───────────────────────────────────────────────
@@ -253,6 +254,7 @@ async function sendMessage() {
     }
 
     const data = await res.json();
+    thinking._clearTimers?.();
     thinking.remove();
     appendMessage('assistant', data.answer, data.citations, {
       model:             data.model,
@@ -261,6 +263,7 @@ async function sendMessage() {
       completionTokens:  data.completionTokens,
     });
   } catch (e) {
+    thinking._clearTimers?.();
     thinking.remove();
     appendMessage('assistant', `❌ Lỗi: ${e.message}`);
   } finally {
@@ -325,11 +328,44 @@ function appendThinking() {
   row.className = 'thinking-row';
   row.innerHTML = `
     <div class="message-avatar">⚕️</div>
-    <div class="dots">
-      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    <div class="thinking-body">
+      <div class="thinking-status">
+        <span class="thinking-icon">⏳</span>
+        <span class="thinking-text">Đang xử lý...</span>
+        <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      </div>
+      <div class="log-lines" id="log-lines"></div>
     </div>`;
   messagesEl.appendChild(row);
   scrollBottom();
+
+  // Close any previous stream before opening a new one
+  state.activeStream?.close();
+  const es = new EventSource('/logs/stream');
+  state.activeStream = es;
+  const logEl = row.querySelector('#log-lines');
+  const iconEl = row.querySelector('.thinking-icon');
+  const textEl = row.querySelector('.thinking-text');
+
+  es.onmessage = (e) => {
+    const { icon, label, msg } = JSON.parse(e.data);
+    // Update main status
+    iconEl.textContent = icon;
+    textEl.textContent = label + '...';
+    // Append log line
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="log-icon">${icon}</span><span class="log-msg">${escHtml(msg)}</span>`;
+    logEl.appendChild(line);
+    // Keep last 5 lines
+    while (logEl.children.length > 5) logEl.removeChild(logEl.firstChild);
+    scrollBottom();
+  };
+
+  row._clearTimers = () => {
+    es.close();
+    if (state.activeStream === es) state.activeStream = null;
+  };
   return row;
 }
 

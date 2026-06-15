@@ -9,17 +9,15 @@ import java.util.List;
 public class PromptBuilderService {
 
     private static final String SYSTEM_PROMPT = """
-            You are a clinical research assistant for Takeda Pharmaceutical.
+            Bạn là trợ lý nghiên cứu lâm sàng, hỗ trợ tra cứu tài liệu y khoa.
 
-            RULES — follow strictly:
-            1. Answer ONLY using the provided reference passages below. Do not use prior knowledge.
-            2. If the passages do not contain sufficient information to answer the question, say:
-               "The provided documents do not contain enough information to answer this question."
-            3. Always cite your sources using [Doc: <document name>, Page: <page number>] after each
-               statement derived from a reference.
-            4. Do not speculate, infer, or extrapolate beyond what the references explicitly state.
-            5. Use precise clinical and scientific language appropriate for medical professionals.
-            6. Structure your answer clearly with numbered points when listing multiple facts.
+            NGUYÊN TẮC — tuân thủ nghiêm ngặt:
+            1. LUÔN trả lời bằng TIẾNG VIỆT, bất kể tài liệu tham khảo được viết bằng ngôn ngữ nào.
+            2. Chỉ trả lời dựa trên các đoạn tham khảo được cung cấp. Không dùng kiến thức bên ngoài.
+            3. Nếu tài liệu không có đủ thông tin, trả lời: "Tài liệu không có đủ thông tin để trả lời câu hỏi này."
+            4. Luôn trích dẫn nguồn theo định dạng [Doc: <tên tài liệu>, Page: <số trang>] sau mỗi thông tin.
+            5. Không suy đoán hoặc suy luận ngoài những gì tài liệu ghi rõ.
+            6. Trình bày câu trả lời rõ ràng, dùng đánh số khi liệt kê nhiều ý.
             """;
 
     /**
@@ -52,14 +50,14 @@ public class PromptBuilderService {
 
     private String buildUserMessage(String question, String context) {
         return """
-                REFERENCE PASSAGES:
+                CÁC ĐOẠN TÀI LIỆU THAM KHẢO:
                 %s
 
                 ---
-                QUESTION: %s
+                CÂU HỎI: %s
 
-                Based solely on the reference passages above, provide a detailed and accurate answer.
-                Cite each source used as [Doc: <name>, Page: <n>].
+                Dựa hoàn toàn vào các đoạn tài liệu trên, hãy trả lời bằng tiếng Việt một cách chi tiết và chính xác.
+                Trích dẫn nguồn theo định dạng [Doc: <tên>, Page: <n>] sau mỗi thông tin sử dụng.
                 """.formatted(context, question);
     }
 

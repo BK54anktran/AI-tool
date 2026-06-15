@@ -449,6 +449,39 @@ body {
   margin: 0 auto;
   width: 100%;
 }
+.thinking-body { display: flex; flex-direction: column; gap: 6px; }
+
+.thinking-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.thinking-icon { font-size: 15px; }
+.thinking-text { transition: all 0.2s; }
+
+.log-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  font-family: 'Consolas', 'Courier New', monospace;
+}
+.log-line {
+  display: flex;
+  gap: 6px;
+  padding: 3px 8px;
+  background: rgba(255,255,255,0.03);
+  border-left: 2px solid var(--border);
+  border-radius: 0 4px 4px 0;
+  color: var(--text-muted);
+  animation: fadeIn 0.2s ease;
+}
+.log-icon { flex-shrink: 0; }
+.log-msg  { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .dots { display: flex; gap: 5px; padding: 10px 0; }
 .dot  {
   width: 7px; height: 7px;
