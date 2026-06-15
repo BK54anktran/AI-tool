@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clinical Copilot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ── Sidebar ─────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">⚕️</span>
+      <span>Clinical Copilot</span>
+    </div>
+
+    <div class="sidebar-body">
+      <button class="doc-item all-docs active" id="all-docs-btn">
+        <span class="doc-icon">📚</span>
+        <div class="doc-info">
+          <div class="doc-name">Tất cả tài liệu</div>
+        </div>
+      </button>
+
+      <div class="section-label">TÀI LIỆU</div>
+      <div id="doc-list"></div>
+    </div>
+
+    <div class="upload-area">
+      <label class="upload-btn" for="file-input">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Upload tài liệu
+      </label>
+      <input type="file" id="file-input" accept=".pdf,.docx" hidden>
+    </div>
+  </aside>
+
+  <!-- ── Main ───────────────────────────────────────── -->
+  <main class="main">
+    <div class="chat-header">
+      <span class="chat-header-icon">📚</span>
+      <span id="chat-context">Tất cả tài liệu</span>
+      <button class="new-chat-btn" id="new-chat-btn" title="Cuộc trò chuyện mới">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">⚕️</div>
+        <h1>Clinical Copilot</h1>
+        <p>Hỏi đáp thông minh trên tài liệu lâm sàng</p>
+        <div class="examples">
+          <button class="example-btn">Sâu răng là gì và cách điều trị?</button>
+          <button class="example-btn">Viêm nướu có những triệu chứng gì?</button>
+          <button class="example-btn">Tóm tắt nội dung tài liệu này?</button>
+          <button class="example-btn">Phác đồ điều trị viêm tủy răng?</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrapper">
+        <textarea id="question-input" class="question-input"
+          placeholder="Hỏi bất kỳ điều gì về tài liệu lâm sàng..."
+          rows="1"></textarea>
+        <button class="send-btn" id="send-btn" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+          </svg>
+        </button>
+      </div>
+      <p class="disclaimer">AI có thể mắc lỗi. Hãy kiểm tra thông tin y tế quan trọng.</p>
+    </div>
+  </main>
+
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+spring:
+  application:
+    name: takeda-clinical-copilot
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/takeda_copilot
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          lob:
+            non_contextual_creation: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 55MB
+
+server:
+  port: 8080
+  error:
+    include-message: always
+
+# OpenAI Configuration
+openai:
+  api:
+    key: ${OPENAI_API_KEY}
+    base-url: https://api.openai.com/v1
+  model:
+    chat: gpt-4o
+    embedding: text-embedding-3-small
+  embedding:
+    dimensions: 1536
+  chat:
+    max-tokens: 2048
+    temperature: 0.1
+
+# MinIO / Object Storage
+storage:
+  type: ${STORAGE_TYPE:local}   # local | minio
+  local:
+    upload-dir: ${LOCAL_UPLOAD_DIR:./uploads}
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    bucket: ${MINIO_BUCKET:clinical-documents}
+
+# RAG Configuration
+rag:
+  chunking:
+    target-tokens: 600
+    max-tokens: 800
+    overlap-tokens: 50
+  retrieval:
+    top-k: 5
+    similarity-threshold: 0.70
+
+logging:
+  level:
+    com.takeda.copilot: DEBUG
+    org.hibernate.SQL: WARN
