@@ -505,34 +505,111 @@ body {
 }
 
 .input-wrapper {
-  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
   max-width: 800px;
   margin: 0 auto;
-}
-
-.question-input {
-  width: 100%;
   background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: 16px;
+  padding: 9px 9px 9px 6px;
+  transition: border-color 0.15s;
+}
+.input-wrapper:focus-within { border-color: var(--accent); }
+
+.question-input {
+  flex: 1;
+  background: transparent;
+  border: none;
   color: var(--text-primary);
   font-size: 14px;
   font-family: var(--font);
-  padding: 13px 52px 13px 18px;
+  padding: 4px 6px;
   resize: none;
-  min-height: 50px;
+  min-height: 32px;
   max-height: 200px;
   line-height: 1.55;
   outline: none;
-  transition: border-color 0.15s;
 }
-.question-input:focus        { border-color: var(--accent); }
 .question-input::placeholder { color: var(--text-dim); }
 
+/* Image attach button */
+.img-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s, background 0.15s;
+}
+.img-btn:hover     { color: var(--accent); background: rgba(16,163,127,0.1); }
+.img-btn.has-image { color: var(--accent); }
+
+/* Image preview bar */
+.image-preview-bar {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  max-width: 800px;
+  margin: 0 auto 8px;
+  padding: 8px 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.image-preview-bar.visible { display: flex; }
+
+.image-preview-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.image-preview-name {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.image-clear-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 15px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  transition: color 0.12s;
+}
+.image-clear-btn:hover { color: var(--danger); }
+
+/* Image in chat bubbles */
+.chat-img {
+  max-width: 240px;
+  max-height: 200px;
+  border-radius: 10px;
+  display: block;
+  margin-bottom: 8px;
+  object-fit: cover;
+  cursor: pointer;
+}
+.chat-img:hover { opacity: 0.9; }
+
 .send-btn {
-  position: absolute;
-  right: 9px;
-  bottom: 9px;
+  flex-shrink: 0;
   width: 32px;
   height: 32px;
   border-radius: 8px;
@@ -545,7 +622,7 @@ body {
   justify-content: center;
   transition: background 0.15s, opacity 0.15s;
 }
-.send-btn:disabled           { background: var(--bg-hover); opacity: 0.45; cursor: not-allowed; }
+.send-btn:disabled             { background: var(--bg-hover); opacity: 0.45; cursor: not-allowed; }
 .send-btn:not(:disabled):hover { background: var(--accent-hover); }
 
 .disclaimer {

@@ -85,7 +85,19 @@
     </div>
 
     <div class="input-area">
+      <div class="image-preview-bar" id="image-preview-bar">
+        <img id="image-preview-thumb" src="" alt="preview" class="image-preview-thumb">
+        <span class="image-preview-name" id="image-preview-name"></span>
+        <button class="image-clear-btn" id="image-clear-btn" title="Xóa ảnh">✕</button>
+      </div>
       <div class="input-wrapper">
+        <button class="img-btn" id="image-btn" title="Đính kèm ảnh để chẩn đoán">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+        </button>
         <textarea id="question-input" class="question-input"
           placeholder="Hỏi bất kỳ điều gì về tài liệu lâm sàng..."
           rows="1"></textarea>
@@ -95,6 +107,7 @@
           </svg>
         </button>
       </div>
+      <input type="file" id="image-input" accept="image/jpeg,image/png,image/webp" hidden>
       <p class="disclaimer">AI có thể mắc lỗi. Hãy kiểm tra thông tin y tế quan trọng.</p>
     </div>
   </main>

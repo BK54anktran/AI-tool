@@ -61,5 +61,36 @@ public class PromptBuilderService {
                 """.formatted(context, question);
     }
 
+    private static final String SYSTEM_PROMPT_VISION = """
+            Bạn là trợ lý lâm sàng có khả năng phân tích hình ảnh y tế.
+
+            NGUYÊN TẮC — tuân thủ nghiêm ngặt:
+            1. LUÔN trả lời bằng TIẾNG VIỆT.
+            2. Quan sát kỹ hình ảnh và mô tả chi tiết những bất thường bạn nhận thấy.
+            3. Kết hợp tài liệu tham khảo (nếu có) để đưa ra nhận xét lâm sàng đầy đủ.
+            4. Trích dẫn tài liệu khi sử dụng: [Doc: <tên>, Page: <n>].
+            5. Luôn nhắc: đây là hỗ trợ tham khảo, không thay thế chẩn đoán của bác sĩ.
+            6. Nếu hình ảnh không đủ rõ để phân tích, nêu rõ giới hạn đó.
+            """;
+
+    public List<PromptMessage> buildVisionPrompt(String question, List<ChunkSearchResult> chunks) {
+        StringBuilder userText = new StringBuilder();
+        if (!chunks.isEmpty()) {
+            userText.append("TÀI LIỆU THAM KHẢO:\n");
+            userText.append(buildContext(chunks));
+            userText.append("\n---\n");
+        }
+        userText.append("CÂU HỎI: ").append(question);
+        userText.append("""
+
+                Hãy phân tích hình ảnh được đính kèm và trả lời bằng tiếng Việt.\
+                 Nếu có tài liệu tham khảo, kết hợp với hình ảnh để đưa ra nhận xét lâm sàng chi tiết.\
+                 Cuối câu trả lời nhắc nhở người dùng tham khảo ý kiến bác sĩ chuyên khoa.""");
+        return List.of(
+                new PromptMessage("system", SYSTEM_PROMPT_VISION),
+                new PromptMessage("user", userText.toString())
+        );
+    }
+
     public record PromptMessage(String role, String content) {}
 }

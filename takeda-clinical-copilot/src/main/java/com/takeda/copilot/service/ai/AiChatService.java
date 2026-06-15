@@ -5,6 +5,7 @@ import com.takeda.copilot.dto.ChatRequest;
 import com.takeda.copilot.dto.ChatResponse;
 import com.takeda.copilot.dto.ChunkSearchResult;
 import com.takeda.copilot.dto.Citation;
+import com.takeda.copilot.dto.VisionChatRequest;
 import com.takeda.copilot.dto.openai.ChatCompletionRequest;
 import com.takeda.copilot.dto.openai.ChatCompletionResponse;
 import com.takeda.copilot.exception.DocumentProcessingException;
@@ -39,7 +40,7 @@ public class AiChatService {
 
         if (chunks.isEmpty()) {
             return ChatResponse.builder()
-                    .answer("The provided documents do not contain enough information to answer this question.")
+                    .answer("Tài liệu không có đủ thông tin để trả lời câu hỏi này.")
                     .citations(List.of())
                     .chunksRetrieved(0)
                     .model(openAIProperties.getModel().getChat())
@@ -56,7 +57,7 @@ public class AiChatService {
                 .messages(messages.stream()
                         .map(m -> ChatCompletionRequest.Message.builder()
                                 .role(m.role())
-                                .content(m.content())
+                                .content((Object) m.content())
                                 .build())
                         .toList())
                 .maxTokens(openAIProperties.getChat().getMaxTokens())
@@ -68,6 +69,74 @@ public class AiChatService {
         String answer = completionResponse.getChoices().get(0).getMessage().getContent();
 
         // Step 4 — Build citations from retrieved chunks
+        List<Citation> citations = chunks.stream()
+                .map(c -> Citation.builder()
+                        .documentId(c.getDocumentId())
+                        .documentName(c.getDocumentName())
+                        .pageNumber(c.getPageNumber())
+                        .chunkIndex(c.getChunkIndex())
+                        .excerpt(c.getContent().length() > 300
+                                ? c.getContent().substring(0, 300) + "..."
+                                : c.getContent())
+                        .similarityScore(c.getSimilarityScore())
+                        .build())
+                .toList();
+
+        return ChatResponse.builder()
+                .answer(answer)
+                .citations(citations)
+                .chunksRetrieved(chunks.size())
+                .model(completionResponse.getModel())
+                .promptTokens(completionResponse.getUsage().getPromptTokens())
+                .completionTokens(completionResponse.getUsage().getCompletionTokens())
+                .build();
+    }
+
+    public ChatResponse visionChat(VisionChatRequest request) {
+        String question = request.getQuestion() != null ? request.getQuestion() : "Phân tích hình ảnh này";
+
+        List<ChunkSearchResult> chunks = retrievalService.retrieve(question, request.getDocumentId());
+
+        List<PromptBuilderService.PromptMessage> promptMessages =
+                promptBuilderService.buildVisionPrompt(question, chunks);
+
+        List<ChatCompletionRequest.Message> apiMessages = promptMessages.stream()
+                .map(m -> {
+                    Object content;
+                    if ("user".equals(m.role()) && request.getImageBase64() != null) {
+                        // OpenAI content-array format required by Ollama's /v1/chat/completions
+                        String dataUrl = "data:" + request.getMediaType() + ";base64," + request.getImageBase64();
+                        content = List.of(
+                                ChatCompletionRequest.ContentPart.builder()
+                                        .type("text").text(m.content()).build(),
+                                ChatCompletionRequest.ContentPart.builder()
+                                        .type("image_url")
+                                        .imageUrl(ChatCompletionRequest.ImageUrl.builder().url(dataUrl).build())
+                                        .build()
+                        );
+                    } else {
+                        content = m.content();
+                    }
+                    return ChatCompletionRequest.Message.builder()
+                            .role(m.role())
+                            .content(content)
+                            .build();
+                })
+                .toList();
+
+        ChatCompletionRequest completionRequest = ChatCompletionRequest.builder()
+                .model(openAIProperties.getModel().getChat())
+                .messages(apiMessages)
+                .maxTokens(openAIProperties.getChat().getMaxTokens())
+                .temperature(openAIProperties.getChat().getTemperature())
+                .build();
+
+        log.info("VisionChat: question='{}', hasImage={}, chunksRetrieved={}",
+                question, request.getImageBase64() != null, chunks.size());
+
+        ChatCompletionResponse completionResponse = callChatApi(completionRequest);
+        String answer = completionResponse.getChoices().get(0).getMessage().getContent();
+
         List<Citation> citations = chunks.stream()
                 .map(c -> Citation.builder()
                         .documentId(c.getDocumentId())

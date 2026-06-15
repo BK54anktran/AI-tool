@@ -2,6 +2,7 @@ package com.takeda.copilot.controller;
 
 import com.takeda.copilot.dto.ChatRequest;
 import com.takeda.copilot.dto.ChatResponse;
+import com.takeda.copilot.dto.VisionChatRequest;
 import com.takeda.copilot.service.ai.AiChatService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,11 @@ public class ChatController {
      */
     @PostMapping
     public ResponseEntity<ChatResponse> chat(@Valid @RequestBody ChatRequest request) {
-        ChatResponse response = aiChatService.chat(request);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(aiChatService.chat(request));
+    }
+
+    @PostMapping("/vision")
+    public ResponseEntity<ChatResponse> visionChat(@RequestBody VisionChatRequest request) {
+        return ResponseEntity.ok(aiChatService.visionChat(request));
     }
 }

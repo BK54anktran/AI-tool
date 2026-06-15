@@ -5,21 +5,28 @@ const state = {
   selectedDocName: 'Tất cả tài liệu',
   isLoading: false,
   activeStream: null,   // track active SSE, max 1 at a time
+  pendingImage: null,   // { base64, mediaType, previewUrl, name }
 };
 
 // ── DOM refs ───────────────────────────────────────────────
-const messagesEl    = document.getElementById('messages');
-const inputEl       = document.getElementById('question-input');
-const sendBtn       = document.getElementById('send-btn');
-const fileInput     = document.getElementById('file-input');
-const docListEl     = document.getElementById('doc-list');
-const allDocsBtn    = document.getElementById('all-docs-btn');
-const chatContextEl = document.getElementById('chat-context');
-const toastEl       = document.getElementById('toast-container');
-const urlToggleBtn  = document.getElementById('url-toggle-btn');
-const urlRow        = document.getElementById('url-row');
-const urlInput      = document.getElementById('url-input');
-const urlGoBtn      = document.getElementById('url-go-btn');
+const messagesEl        = document.getElementById('messages');
+const inputEl           = document.getElementById('question-input');
+const sendBtn           = document.getElementById('send-btn');
+const fileInput         = document.getElementById('file-input');
+const docListEl         = document.getElementById('doc-list');
+const allDocsBtn        = document.getElementById('all-docs-btn');
+const chatContextEl     = document.getElementById('chat-context');
+const toastEl           = document.getElementById('toast-container');
+const urlToggleBtn      = document.getElementById('url-toggle-btn');
+const urlRow            = document.getElementById('url-row');
+const urlInput          = document.getElementById('url-input');
+const urlGoBtn          = document.getElementById('url-go-btn');
+const imageBtn          = document.getElementById('image-btn');
+const imageInput        = document.getElementById('image-input');
+const imagePreviewBar   = document.getElementById('image-preview-bar');
+const imagePreviewThumb = document.getElementById('image-preview-thumb');
+const imagePreviewName  = document.getElementById('image-preview-name');
+const imageClearBtn     = document.getElementById('image-clear-btn');
 
 // ── Init ───────────────────────────────────────────────────
 async function init() {
@@ -38,7 +45,7 @@ function bindEvents() {
   });
 
   inputEl.addEventListener('input', () => {
-    sendBtn.disabled = !inputEl.value.trim() || state.isLoading;
+    sendBtn.disabled = !(inputEl.value.trim() || state.pendingImage) || state.isLoading;
     inputEl.style.height = 'auto';
     inputEl.style.height = Math.min(inputEl.scrollHeight, 200) + 'px';
   });
@@ -47,6 +54,15 @@ function bindEvents() {
     if (e.target.files[0]) uploadFile(e.target.files[0]);
     fileInput.value = '';
   });
+
+  imageBtn.addEventListener('click', () => imageInput.click());
+
+  imageInput.addEventListener('change', (e) => {
+    if (e.target.files[0]) attachImage(e.target.files[0]);
+    imageInput.value = '';
+  });
+
+  imageClearBtn.addEventListener('click', clearImage);
 
   allDocsBtn.addEventListener('click', () => selectDocument(null, 'Tất cả tài liệu'));
 
@@ -222,31 +238,76 @@ async function importFromUrl(url) {
   }
 }
 
+// ── Image handling ─────────────────────────────────────────
+function attachImage(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target.result;
+    const base64  = dataUrl.split(',')[1];
+    state.pendingImage = { base64, mediaType: file.type, previewUrl: dataUrl, name: file.name };
+
+    imagePreviewThumb.src = dataUrl;
+    imagePreviewName.textContent = file.name;
+    imagePreviewBar.classList.add('visible');
+    imageBtn.classList.add('has-image');
+    sendBtn.disabled = state.isLoading;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage() {
+  state.pendingImage = null;
+  imagePreviewBar.classList.remove('visible');
+  imagePreviewThumb.src = '';
+  imagePreviewName.textContent = '';
+  imageBtn.classList.remove('has-image');
+  sendBtn.disabled = !(inputEl.value.trim()) || state.isLoading;
+}
+
 // ── Chat ───────────────────────────────────────────────────
 async function sendMessage() {
   const question = inputEl.value.trim();
-  if (!question || state.isLoading) return;
+  const hasImage = !!state.pendingImage;
+  if (!question && !hasImage || state.isLoading) return;
 
   // Remove welcome screen on first message
   document.getElementById('welcome')?.remove();
 
-  appendMessage('user', question);
+  const imageForBubble = hasImage ? state.pendingImage.previewUrl : null;
+  appendMessage('user', question || '(ảnh)', [], null, imageForBubble);
   inputEl.value = '';
   inputEl.style.height = 'auto';
   sendBtn.disabled  = true;
   state.isLoading   = true;
 
+  const capturedImage = state.pendingImage;
+  clearImage();
+
   const thinking = appendThinking();
 
   try {
-    const body = { question };
-    if (state.selectedDocId) body.documentId = state.selectedDocId;
-
-    const res = await fetch('/api/v1/chat', {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify(body),
-    });
+    let res;
+    if (capturedImage) {
+      const body = {
+        question: question || 'Phân tích hình ảnh này và cho tôi biết chẩn đoán lâm sàng.',
+        imageBase64: capturedImage.base64,
+        mediaType:   capturedImage.mediaType,
+      };
+      if (state.selectedDocId) body.documentId = state.selectedDocId;
+      res = await fetch('/api/v1/chat/vision', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(body),
+      });
+    } else {
+      const body = { question };
+      if (state.selectedDocId) body.documentId = state.selectedDocId;
+      res = await fetch('/api/v1/chat', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(body),
+      });
+    }
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -271,7 +332,7 @@ async function sendMessage() {
   }
 }
 
-function appendMessage(role, text, citations = [], meta = null) {
+function appendMessage(role, text, citations = [], meta = null, imageDataUrl = null) {
   const row = document.createElement('div');
   row.className = `message-row ${role}`;
 
@@ -308,8 +369,12 @@ function appendMessage(role, text, citations = [], meta = null) {
       </div>`;
   }
 
+  const imgHtml = imageDataUrl
+    ? `<img class="chat-img" src="${imageDataUrl}" alt="ảnh đính kèm" onclick="window.open(this.src,'_blank')">`
+    : '';
+
   const bubbleInner = role === 'user'
-    ? `<div class="message-text">${formatText(text)}</div>`
+    ? `${imgHtml}<div class="message-text">${text ? formatText(text) : ''}</div>`
     : `<div class="message-text">${formatText(text)}</div>${citationsHtml}${metaHtml}`;
 
   row.innerHTML = `
