@@ -1,0 +1,8 @@
+DATA-20260224/
+Treatment_plan/*.sql
+Treatment_plan/*.ldf
+Treatment_plan/*.mdf
+*.mdf
+*.ldf
+*.bak
+target/
