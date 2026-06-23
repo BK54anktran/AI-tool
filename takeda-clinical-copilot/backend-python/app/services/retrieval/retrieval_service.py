@@ -13,8 +13,8 @@ class RetrievalService:
         self.db = db
         self.emb = embedding_service
 
-    async def retrieve(self, query: str, document_id: str | None = None) -> list[dict]:
-        vector = await self.emb.embed(query)
+    async def retrieve(self, query: str, document_id: str | None = None, vector: list | None = None) -> list[dict]:
+        vector = vector or await self.emb.embed(query)
         company_id = get_company_id()
         vec_str = self.emb.to_pgvector(vector)
 
@@ -53,8 +53,8 @@ class RetrievalService:
 
         return [dict(row._mapping) for row in result.fetchall()]
 
-    async def retrieve_top_k(self, query: str, document_id: str | None = None) -> list[dict]:
-        vector = await self.emb.embed(query)
+    async def retrieve_top_k(self, query: str, document_id: str | None = None, vector: list | None = None) -> list[dict]:
+        vector = vector or await self.emb.embed(query)
         company_id = get_company_id()
         vec_str = self.emb.to_pgvector(vector)
 
@@ -85,8 +85,8 @@ class RetrievalService:
 
         return [dict(row._mapping) for row in result.fetchall()]
 
-    async def retrieve_similar_cases(self, query: str, top_k: int = 3, exclude_patient_ref: str | None = None) -> list[dict]:
-        vector = await self.emb.embed(query)
+    async def retrieve_similar_cases(self, query: str, top_k: int = 3, exclude_patient_ref: str | None = None, vector: list | None = None) -> list[dict]:
+        vector = vector or await self.emb.embed(query)
         company_id = get_company_id()
         vec_str = self.emb.to_pgvector(vector)
 

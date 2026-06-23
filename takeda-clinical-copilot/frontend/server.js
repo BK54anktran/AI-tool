@@ -82,6 +82,54 @@ app.get('/logs/stream', (req, res) => {
   req.on('close', () => { proc.kill(); });
 });
 
+// Manual streaming proxy for /api/v1/chat/stream
+// http-proxy-middleware buffers SSE responses — we bypass it by reading the
+// request body first, then piping the backend stream directly to the client.
+app.post('/api/v1/chat/stream', (req, res) => {
+  // Prevent Node.js from closing the socket during long LLM thinking phases
+  req.socket.setTimeout(0);
+  res.socket.setTimeout(0);
+
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  // Collect request body (Express hasn't consumed it — no global bodyParser)
+  const chunks = [];
+  req.on('data', c => chunks.push(c));
+  req.on('end', async () => {
+    try {
+      const bodyStr = Buffer.concat(chunks).toString('utf8');
+      const backendRes = await fetch(`${BACKEND}/api/v1/chat/stream`, {
+        method:  'POST',
+        headers: {
+          'Content-Type':   'application/json; charset=utf-8',
+          'X-Company-Id':   req.headers['x-company-id'] || '1',
+          'Content-Length': Buffer.byteLength(bodyStr, 'utf8').toString(),
+        },
+        body: bodyStr,
+      });
+
+      if (!backendRes.ok) {
+        res.write(`data: ${JSON.stringify({ error: `Backend ${backendRes.status}` })}\n\n`);
+        res.end();
+        return;
+      }
+
+      backendRes.body.pipe(res);
+      req.on('close', () => backendRes.body.destroy());
+    } catch (e) {
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify({ error: e.message })}\n\n`);
+        res.end();
+      }
+    }
+  });
+  req.on('error', () => { if (!res.writableEnded) res.end(); });
+});
+
 app.use('/api', createProxyMiddleware({
   target: BACKEND,
   changeOrigin: true,

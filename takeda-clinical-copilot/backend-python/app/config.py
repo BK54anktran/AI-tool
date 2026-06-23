@@ -28,8 +28,9 @@ class Settings(BaseSettings):
     embedding_base_url: str = Field("http://ollama:11434/v1", alias="EMBEDDING_BASE_URL")
     openai_model_embedding: str = Field("bge-m3", alias="OPENAI_EMBEDDING_MODEL")
     openai_embedding_dimensions: int = Field(1024, alias="OPENAI_EMBEDDING_DIMENSIONS")
-    openai_chat_max_tokens: int = Field(2048, alias="OPENAI_CHAT_MAX_TOKENS")
+    openai_chat_max_tokens: int = Field(-1, alias="OPENAI_CHAT_MAX_TOKENS")
     openai_temperature: float = Field(0.1, alias="OPENAI_TEMPERATURE")
+    enable_thinking: bool = Field(False, alias="ENABLE_THINKING")
 
     # RAG
     rag_top_k: int = Field(5, alias="RAG_RETRIEVAL_TOP_K")

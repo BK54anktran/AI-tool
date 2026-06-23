@@ -84,12 +84,13 @@ services:
       DB_NAME: takeda_copilot
       OPENAI_BASE_URL: http://ollama:11434/v1
       OPENAI_API_KEY: ollama
-      OPENAI_MODEL_CHAT: gemma3:4b
+      OPENAI_MODEL_CHAT: qwen2.5:3b
       EMBEDDING_BASE_URL: http://ollama:11434/v1
       EMBEDDING_API_KEY: ollama
       OPENAI_EMBEDDING_MODEL: bge-m3
       OPENAI_EMBEDDING_DIMENSIONS: "1024"
-      OPENAI_CHAT_MAX_TOKENS: "1024"
+      OPENAI_CHAT_MAX_TOKENS: "-1"
+      ENABLE_THINKING: "false"
       RAG_RETRIEVAL_SIMILARITY_THRESHOLD: "0.50"
       RAG_RETRIEVAL_TOP_K: "4"
       STORAGE_TYPE: minio

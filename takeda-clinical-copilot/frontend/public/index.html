@@ -34,6 +34,9 @@
 
       <div class="section-label">TÀI LIỆU</div>
       <div id="doc-list"></div>
+
+      <div class="section-label" style="margin-top:14px">LỊCH SỬ HỘI THOẠI</div>
+      <div id="session-list"></div>
     </div>
 
     <button class="db-connect-btn" id="db-connect-btn">
@@ -42,6 +45,14 @@
         <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
       </svg>
       Kết nối DB bệnh án
+    </button>
+
+    <button class="settings-btn" id="settings-btn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      Cài đặt Prompts
     </button>
 
     <button class="clinical-suggest-btn" id="clinical-suggest-btn">
@@ -124,6 +135,18 @@
         <textarea id="question-input" class="question-input"
           placeholder="Hỏi bất kỳ điều gì về tài liệu lâm sàng..."
           rows="1"></textarea>
+        <button class="thinking-toggle-btn" id="thinking-toggle-btn" title="Bật chế độ suy luận">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.5 2A6.5 6.5 0 0 1 16 8.5c0 2.5-1.4 4.7-3.5 5.8V16a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1.7C6.4 13.2 5 11 5 8.5A6.5 6.5 0 0 1 9.5 2z"/>
+            <line x1="9" y1="20" x2="15" y2="20"/><line x1="10" y1="22" x2="14" y2="22"/>
+          </svg>
+        </button>
+        <button class="input-settings-btn" id="input-settings-btn" title="Cài đặt Prompts">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
         <button class="send-btn" id="send-btn" disabled>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
@@ -147,6 +170,19 @@
       <button class="db-modal-close" id="db-modal-close">✕</button>
     </div>
     <div class="db-modal-body" id="db-modal-body">
+      <!-- content injected by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- ── Settings Modal ────────────────────────────────────────── -->
+<div class="db-modal-overlay" id="settings-modal-overlay">
+  <div class="db-modal settings-modal">
+    <div class="db-modal-header">
+      <h2>Cài đặt Prompts AI</h2>
+      <button class="db-modal-close" id="settings-modal-close">✕</button>
+    </div>
+    <div class="db-modal-body" id="settings-modal-body">
       <!-- content injected by JS -->
     </div>
   </div>

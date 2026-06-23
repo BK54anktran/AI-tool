@@ -15,6 +15,8 @@ class ChatRequest(BaseModel):
     document_id: Optional[str] = None
     top_k: Optional[int] = None
     history: Optional[list[HistoryMessage]] = None
+    session_id: Optional[str] = None
+    thinking: Optional[bool] = None  # None = use server default (ENABLE_THINKING env)
 
 
 class Citation(BaseModel):

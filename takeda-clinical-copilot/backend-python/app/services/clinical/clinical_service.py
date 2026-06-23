@@ -9,8 +9,9 @@ logger = logging.getLogger(__name__)
 
 
 class ClinicalInsightService:
-    def __init__(self, retrieval: RetrievalService):
+    def __init__(self, retrieval: RetrievalService, prompt_overrides: dict | None = None):
         self.retrieval = retrieval
+        self._prompts = prompt_overrides or {}
         self._client = httpx.AsyncClient(
             base_url=settings.openai_base_url,
             headers={"Authorization": f"Bearer {settings.openai_api_key}"},
@@ -41,6 +42,7 @@ class ClinicalInsightService:
         prompt_msgs = pb.build_treatment_prompt(
             symptoms, chief_complaint, current_diagnosis,
             patient_history, similar_cases, guideline_chunks,
+            system_prompt=self._prompts.get("treatment"),
         )
         messages = [{"role": m.role, "content": m.content} for m in prompt_msgs]
 
@@ -49,6 +51,8 @@ class ClinicalInsightService:
             "messages": messages,
             "max_tokens": settings.openai_chat_max_tokens,
             "temperature": 0.2,
+            "think": False,
+            "options": {"think": False},
         }
         resp = await self._client.post("/chat/completions", json=payload)
         if resp.status_code != 200:
